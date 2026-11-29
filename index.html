@@ -276,7 +276,7 @@ table.data th{background:#f8f5ec}
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 
 <script src="config.js"></script>
-<script src="content.enc.js?v=d712e713b5"></script>
+<script src="content.enc.js?v=51c917beaa"></script>
 <script>
 /* 設定在 config.js（老師可直接在 GitHub 網頁上編輯）；加密內容在 content.enc.js */
 const CONFIG = Object.assign({ API: '', ROSTER: false, FREE_ROAM: false, BOSS_REQ: 0.6 }, window.PVQ_CONFIG || {});
@@ -1842,6 +1842,19 @@ function instrUses(I) {   // 專題卡證據鏈中標註此儀器的列 ＋ 雲�
   XC.themes.forEach(T => (T.papers || []).forEach(p => (p.evidence || []).forEach(e => { if ((e[3] || []).includes(I.id)) L.push({ t: e[0], src: p.short || p.cite || '', seen: e[1], claim: e[0], gap: e[2], theme: T.id, date: T.updated || T.added }); })));
   return L.concat(I.uses || []);
 }
+function interpHTML(L) { return L.map(o => `<div style="margin-top:10px"><div style="font-weight:700">👀 觀察：${o.obs}</div><table class="itab" style="width:100%;border-collapse:collapse;font-size:13.5px;margin-top:4px"><tr style="background:#f1f5f9"><th style="text-align:left;padding:5px;width:30%">情境／前提</th><th style="text-align:left;padding:5px">可能的解讀</th><th style="text-align:left;padding:5px;width:22%">怎麼確認／見範例</th></tr>${o.rows.map(r => `<tr style="border-top:1px solid #e2e8f0"><td style="padding:5px;vertical-align:top">${r.ctx}</td><td style="padding:5px;vertical-align:top">${r.means}</td><td style="padding:5px;vertical-align:top;color:#475569">${r.check || ''}</td></tr>`).join('')}</table></div>`).join(''); }
+function modesHTML(I) {
+  const M = I.modes, ex = I.examples || [], cnt = m => ex.filter(e => e.mode === m.id && e.url).length, cntAll = m => ex.filter(e => e.mode === m.id).length;
+  return `<div class="card" id="imodes" style="border:2px solid #6366f1"><h3 style="margin:0">🧭 用途地圖：${esc(I.short || I.id)} 能回答哪些問題？</h3><div class="muted" style="font-size:13px">同一台儀器，換個量測模式或分析方法，就能回答不同的問題。讀論文時先判斷作者用的是哪一種用途，再對照下面的讀圖方法。點用途名稱可跳到說明與範例。</div>
+    <div class="tblwrap"><table class="meas" style="margin-top:8px"><tr><th style="width:24%">用途</th><th>回答什麼問題</th><th style="width:28%">量測／分析方式</th><th style="width:13%">範例</th></tr>${M.map((m, k) => `<tr><td><a href="javascript:void(0)" onclick="document.getElementById('im_${m.id}').scrollIntoView({behavior:'smooth'})"><b>${m.icon || ''} ${k + 1}. ${m.n}</b></a></td><td>${m.q}</td><td>${m.short || ''}</td><td>${cnt(m) ? `<span class="pill green">📄 ${cnt(m)} 個原圖</span>` : (cntAll(m) ? `<span class="pill gray">示意 ${cntAll(m)}</span>` : '<span class="pill gray">待補</span>')}</td></tr>`).join('')}</table></div></div>
+    ${M.map((m, k) => `<div class="card" id="im_${m.id}"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3 style="margin:0">${m.icon || ''} 用途 ${k + 1}：${m.n}</h3><a href="javascript:void(0)" style="font-size:13px;white-space:nowrap" onclick="document.getElementById('imodes').scrollIntoView({behavior:'smooth'})">↑ 回用途地圖</a></div>
+      <div class="sec plain"><div class="h">❓ 回答什麼問題</div>${m.q}${m.why ? `<div style="margin-top:4px">${m.why}</div>` : ''}</div>
+      ${m.how ? `<div class="sec pre"><div class="h">⚙️ 怎麼量（和其他用途有什麼不同）</div>${m.how}</div>` : ''}
+      ${m.read ? `<div class="sec form"><div class="h">📐 怎麼分析</div>${m.read}</div>` : ''}
+      ${(m.traps || []).length ? `<div class="sec ext"><div class="h">⚠️ 常見陷阱</div><ul>${m.traps.map(x => `<li>${x}</li>`).join('')}</ul></div>` : ''}
+      ${(m.interp || []).length ? `<div class="sec"><div class="h">🔀 同一個數據，不同解讀</div>${interpHTML(m.interp)}</div>` : ''}
+      <div class="h" style="font-weight:700;margin-top:8px">📄 文獻範例</div><div class="mex">${cntAll(m) ? '' : '<div class="muted" style="font-size:13px">期刊原圖範例待補。</div>'}</div></div>`).join('')}`;
+}
 function renderInstr(V, I) {
   const ths = XC.themes.filter(T => (T.instr || []).includes(I.id));
   V.innerHTML = `<div class="card"><button class="btn ghost small" onclick="go('instr')">← 回儀器寶鑑</button>
@@ -1857,9 +1870,10 @@ function renderInstr(V, I) {
       ${I.cond ? `<div class="sec pre"><div class="h">⚙️ 量測條件與樣品要求</div><ul>${I.cond.map(x => `<li>${x}</li>`).join('')}</ul></div>` : ''}
       ${I.traps ? `<div class="sec ext"><div class="h">⚠️ 常見陷阱（審稿人會問的）</div><ul>${I.traps.map(x => `<li>${x}</li>`).join('')}</ul></div>` : ''}
     </div>
+    ${(I.modes || []).length ? modesHTML(I) : ''}
     ${I.tool ? `<div class="card tool" id="itool"><h3 style="margin-top:0">🧪 動手模擬</h3></div>` : ''}
-    ${(I.interp || []).length ? `<div class="card"><h3 style="margin:0">🔀 同一個數據，不同解讀</h3><div class="muted" style="font-size:13px">同一台儀器可以回答很多種問題，同一個趨勢在不同樣品結構或實驗條件下，意思可能完全相反。讀圖前先問：<b>樣品是什麼結構？比較的對象是誰？還有哪些解釋要排除？</b></div>${I.interp.map(o => `<div style="margin-top:10px"><div style="font-weight:700">👀 觀察：${o.obs}</div><table class="itab" style="width:100%;border-collapse:collapse;font-size:13.5px;margin-top:4px"><tr style="background:#f1f5f9"><th style="text-align:left;padding:5px;width:30%">情境／前提</th><th style="text-align:left;padding:5px">可能的解讀</th><th style="text-align:left;padding:5px;width:22%">怎麼確認／見範例</th></tr>${o.rows.map(r => `<tr style="border-top:1px solid #e2e8f0"><td style="padding:5px;vertical-align:top">${r.ctx}</td><td style="padding:5px;vertical-align:top">${r.means}</td><td style="padding:5px;vertical-align:top;color:#475569">${r.check || ''}</td></tr>`).join('')}</table></div>`).join('')}</div>` : ''}
-    ${(I.examples || []).length ? `<div class="card"><h3 style="margin:0">📄 文獻判讀範例：🔍 數據偵探</h3><div class="muted" style="font-size:13px">標 <b>📄 文獻原圖</b> 的範例直接使用論文裡的圖；標 <b>📐 依文獻原圖重繪</b> 的範例依論文原圖的座標與數值重畫（論文版權不開放轉載），請點「開啟論文 PDF」對照原圖。兩者都附出處，可以和論文對照著讀：先跟著步驟讀圖 → 自己下結論 → 再看文獻怎麼解釋、為什麼數據撐得起這個解釋、還缺什麼證據。其餘標「重繪示意」的範例只呈現趨勢，數值不是原始數據。</div><div id="iex"></div></div>` : ''}
+    ${(I.interp || []).length ? `<div class="card"><h3 style="margin:0">🔀 同一個數據，不同解讀</h3><div class="muted" style="font-size:13px">同一台儀器可以回答很多種問題，同一個趨勢在不同樣品結構或實驗條件下，意思可能完全相反。讀圖前先問：<b>樣品是什麼結構？比較的對象是誰？還有哪些解釋要排除？</b></div>${interpHTML(I.interp)}</div>` : ''}
+    ${(I.examples || []).filter(e => !(I.modes && e.mode)).length ? `<div class="card"><h3 style="margin:0">📄 ${I.modes ? '其他' : ''}文獻判讀範例：🔍 數據偵探</h3><div class="muted" style="font-size:13px">標 <b>📄 文獻原圖</b> 的範例直接使用論文裡的圖；標 <b>📐 依文獻原圖重繪</b> 的範例依論文原圖的座標與數值重畫（論文版權不開放轉載），請點「開啟論文 PDF」對照原圖。兩者都附出處，可以和論文對照著讀：先跟著步驟讀圖 → 自己下結論 → 再看文獻怎麼解釋、為什麼數據撐得起這個解釋、還缺什麼證據。其餘標「重繪示意」的範例只呈現趨勢，數值不是原始數據。</div><div id="iex"></div></div>` : ''}
     ${(I.quiz || []).length ? `<div class="card"><h3 style="margin:0">🎯 練習：選對儀器・🕵️ 找碴</h3><div class="muted" style="font-size:13px">範例與練習全部答對即「通關」這台儀器（+20 XP）。</div><div id="iq"></div></div>` : ''}
     ${instrUses(I).length ? `<div class="card"><h3 style="margin:0">📚 文獻用例（${instrUses(I).length}）</h3><div class="muted" style="font-size:13px">收錄的論文中，這台儀器被用來證明什麼、證明到什麼程度。新論文進來時會自動增加。</div>
       ${instrUses(I).map(u => `<details class="exbox"><summary><b>${u.t}</b> <span class="muted" style="font-size:12.5px">${u.src || ''}</span>${isRecent(u.date) ? ' <span class="pill red">本週新增</span>' : ''}</summary>
@@ -1883,7 +1897,7 @@ function renderInstr(V, I) {
       ${(E.steps || []).length ? `<div class="sec plain" style="margin-top:8px"><div class="h">👀 跟著讀圖（對照上面的原圖）</div><ol style="margin:4px 0 0 18px">${E.steps.map(s => `<li style="margin:4px 0">${s}</li>`).join('')}</ol></div>` : ''}
       <details><summary style="cursor:pointer;color:#4338ca;font-weight:700">先想想：從這張圖你會得出什麼結論？（點開看${E.why ? '四' : '三'}步解讀）</summary>
       <div class="read3${E.why ? ' stack' : ''}"><div class="r1"><b>① 量到什麼</b><br>${E.seen}</div><div class="r2"><b>② 文獻怎麼解釋</b><br>${E.claim}</div>${E.why ? `<div class="r4"><b>③ 為什麼這些數據撐得起這個解釋</b><br>${E.why}</div>` : ''}<div class="r3"><b>${E.why ? '④' : '③'} 還缺什麼證據／讀圖提醒</b><br>${E.gap}</div></div></details><div class="eq"></div>`;
-    ex.appendChild(b); const cv = $('canvas', b); if (cv && E.fig.plot) requestAnimationFrame(() => plot(cv, buildPlot(E.fig.plot)));
+    ((I.modes && E.mode && $('#im_' + E.mode + ' .mex', V)) || ex).appendChild(b); const cv = $('canvas', b); if (cv && E.fig.plot) requestAnimationFrame(() => plot(cv, buildPlot(E.fig.plot)));
     const nO = (I.examples || []).filter(x => x.orig).length; (E.quiz || []).forEach((q, k) => { const key = 'I:' + I.id + ':' + (E.orig ? 'o' + j : 'e' + (j - nO)) + '#' + k; keys.push(key); $('.eq', b).appendChild(renderQ(q, key, { ch: 'I', onDone: check })); });
   });
   const iq = $('#iq', V);

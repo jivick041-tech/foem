@@ -276,7 +276,7 @@ table.data th{background:#f8f5ec}
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 
 <script src="config.js"></script>
-<script src="content.enc.js?v=51c917beaa"></script>
+<script src="content.enc.js?v=cf2f29f8bd"></script>
 <script>
 /* 設定在 config.js（老師可直接在 GitHub 網頁上編輯）；加密內容在 content.enc.js */
 const CONFIG = Object.assign({ API: '', ROSTER: false, FREE_ROAM: false, BOSS_REQ: 0.6 }, window.PVQ_CONFIG || {});
@@ -513,6 +513,7 @@ function save(sync = true) {
   if (GUEST) return;
   S.updated = Date.now();
   LS.set(KEYP + 'st_' + S.sid, S);
+  if (sync && CONFIG.API && !PULLED) { pullProgress(false).then(ch => { if (ch) toast('已從雲端載入你的進度'); }); return; }
   if (sync && CONFIG.API) { clearTimeout(save._t); save._t = setTimeout(() => {
     Rec.send('progress', { xp: S.xp, level: levelOf(effXP()).lv, data: JSON.stringify(Object.assign({}, S, { name: '' })) }); }, 4000); }
 }
@@ -1734,14 +1735,32 @@ function viewMe(V) {
   $('#placeb', V).onclick = () => go('placement', S.course || 'pv');
   $('#sync', V).onclick = async () => { const ok = await pullProgress(true); toast(ok ? '已取回雲端進度' : '雲端沒有更新的進度'); go('me'); };
 }
+let PULLED = false;   // 這台裝置是否已成功和雲端比對過進度；比對前不上傳，避免空白進度覆蓋雲端
+function mergeState(a, b) {   // 合併兩份進度（兩台電腦各有紀錄時）：答對優先、陣列取聯集、經驗取最大
+  const o = Object.assign({}, a, b);
+  const ok = v => v && typeof v === 'object' && (v.ok || v.win);
+  Object.keys(Object.assign({}, a, b)).forEach(k => {
+    const x = a[k], y = b[k];
+    if (Array.isArray(x) || Array.isArray(y)) o[k] = [...new Set([...(x || []), ...(y || [])].map(v => typeof v === 'object' ? JSON.stringify(v) : v))].map(v => { try { return typeof v === 'string' && v[0] === '{' ? JSON.parse(v) : v; } catch (e) { return v; } });
+    else if (x && y && typeof x === 'object' && typeof y === 'object') { o[k] = Object.assign({}, x, y); Object.keys(x).forEach(j => { if (ok(x[j]) && !ok(y[j])) o[k][j] = x[j]; }); }
+  });
+  o.xp = Math.max(a.xp || 0, b.xp || 0); o.decay = Math.min(a.decay || 0, b.decay || 0);
+  o.created = Math.min(a.created || Date.now(), b.created || Date.now()); o.updated = Date.now();
+  return o;
+}
 async function pullProgress(force) {
   const r = await apiGet({ action: 'progress', sid: S.sid });
-  if (r && r.data) {
-    try { const remote = JSON.parse(r.data); if (force || (remote.updated || 0) > (S.updated || 0)) { S = Object.assign(blankState(S.sid, S.name), remote, { name: S.name, nick: S.nick || remote.nick }); save(false); renderHUD(); return true; } } catch (e) {}
-  }
-  return false;
+  if (!r) return false;            // 連不上雲端：先不上傳，稍後再試
+  PULLED = true;
+  if (!r.data) return false;
+  try {
+    const remote = JSON.parse(r.data), keep = { name: S.name, nick: S.nick || remote.nick };
+    if (force || !S._local) S = Object.assign(blankState(S.sid, S.name), mergeState(remote, S), keep);   // 新裝置或手動同步：合併雲端與這台的紀錄
+    else if ((remote.updated || 0) > (S.updated || 0)) S = Object.assign(blankState(S.sid, S.name), mergeState(S, remote), keep);   // 兩邊都有：合併，不丟任何一邊的紀錄
+    else return false;
+    S._local = true; save(false); renderHUD(); return true;
+  } catch (e) { return false; }
 }
-
 /* ---------------- tools (simulations) ---------------- */
 const TOOLS = [];  // filled by tools section below
 /* ===================== 專題比較卡（研究前線） ===================== */
@@ -2429,17 +2448,18 @@ async function doLogin(sid, name, nick, silent) {
     if (!r) { $('#errLogin').textContent = '連不上名單伺服器，請確認網路後再試。'; return; }
     if (!r.ok) { $('#errLogin').textContent = '❌ 名單上找不到這個學號＋姓名，請聯絡指導老師加入名單。'; Rec.q.push({ type: 'denied', sid, name, ts: new Date().toISOString(), app: 'PVQuest' }); Rec.flush(); return; }
   }
-  S = LS.get(KEYP + 'st_' + sid, null) || blankState(sid, name);
+  const localS = LS.get(KEYP + 'st_' + sid, null);
+  S = localS || blankState(sid, name); S._local = !!localS; PULLED = !CONFIG.API;
   S.name = name; if (nick) S.nick = nick;
   LS.set(KEYP + 'who', { sid, name, nick: S.nick });
   $('#gate').classList.add('hidden'); $('#app').classList.remove('hidden'); document.body.classList.add('in');
   Rec.init();
+  if (CONFIG.API) { const changed = await pullProgress(false); if (changed) toast('已從雲端載入你的進度'); }
   const today = nowDay(), newDay = !S.days.includes(today);
   const DEC = newDay ? applyDecay(S.days[S.days.length - 1]) : null;
   if (newDay) S.days.push(today);
   Rec.send('login', { level: levelOf(effXP()).lv, xp: S.xp, ua: navigator.userAgent.slice(0, 80) });
   renderHUD();
-  if (CONFIG.API) { const changed = await pullProgress(false); if (changed) toast('已從雲端載入你的進度'); }
   if (newDay) addXP(5, '今日簽到'); else save(false);
   if (DEC) setTimeout(() => modal(`<div class="cardart">${DEC.st[0]}</div><h2>${DEC.st[1]}</h2><p>${DEC.st[2]}</p><p>被暗影奪走 <b>${DEC.lost}</b> 經驗，目前稱號：<b>${levelOf(effXP()).title}</b></p><p class="muted" style="font-size:14px">重新點燃篝火吧：接下來冒險獲得的經驗會<b>加倍奪回</b>，直到全部拿回來。${S.demon ? '再獲得 100 經驗即可驅散心中暗影。' : ''}</p><button class="btn" onclick="closeModal()">重新出發</button>`), 900);
   loadFrontier();

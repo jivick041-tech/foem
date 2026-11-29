@@ -276,7 +276,7 @@ table.data th{background:#f8f5ec}
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 
 <script src="config.js"></script>
-<script src="content.enc.js?v=299165eb05"></script>
+<script src="content.enc.js?v=d712e713b5"></script>
 <script>
 /* 設定在 config.js（老師可直接在 GitHub 網頁上編輯）；加密內容在 content.enc.js */
 const CONFIG = Object.assign({ API: '', ROSTER: false, FREE_ROAM: false, BOSS_REQ: 0.6 }, window.PVQ_CONFIG || {});
@@ -1291,7 +1291,7 @@ function mergeKB(rows) {
     if (r.type === 'theme') { const i = XC.themes.findIndex(x => x.id === o.id); if (i >= 0) XC.themes[i] = o; else XC.themes.push(o); }
     else if (r.type === 'instr') { const i = XC.instr.findIndex(x => x.id === o.id); if (i >= 0) { o.uses = (XC.instr[i].uses || []).concat(o.uses || []); XC.instr[i] = o; } else XC.instr.push(o); }
     else if (r.type === 'use') { const I = XC.instr.find(x => x.id === o.instr); if (I) (I.uses = I.uses || []).push(o); }
-    else if (r.type === 'ipatch') { const I = XC.instr.find(x => x.id === o.instr); if (I) ['measures', 'formulas', 'cond', 'traps', 'examples', 'quiz', 'concepts'].forEach(k => { if (Array.isArray(o[k])) I[k] = (I[k] || []).concat(o[k]); }); }
+    else if (r.type === 'ipatch') { const I = XC.instr.find(x => x.id === o.instr); if (I) ['measures', 'formulas', 'cond', 'traps', 'examples', 'quiz', 'concepts', 'interp'].forEach(k => { if (Array.isArray(o[k])) I[k] = (I[k] || []).concat(o[k]); }); }
     else if (r.type === 'prop') { if (!XC.props.find(x => x.id === o.id)) XC.props.push(o); }
     else if (r.type === 'mix') { (XC.mix = XC.mix || []).push(o); } });
 }
@@ -1858,6 +1858,7 @@ function renderInstr(V, I) {
       ${I.traps ? `<div class="sec ext"><div class="h">⚠️ 常見陷阱（審稿人會問的）</div><ul>${I.traps.map(x => `<li>${x}</li>`).join('')}</ul></div>` : ''}
     </div>
     ${I.tool ? `<div class="card tool" id="itool"><h3 style="margin-top:0">🧪 動手模擬</h3></div>` : ''}
+    ${(I.interp || []).length ? `<div class="card"><h3 style="margin:0">🔀 同一個數據，不同解讀</h3><div class="muted" style="font-size:13px">同一台儀器可以回答很多種問題，同一個趨勢在不同樣品結構或實驗條件下，意思可能完全相反。讀圖前先問：<b>樣品是什麼結構？比較的對象是誰？還有哪些解釋要排除？</b></div>${I.interp.map(o => `<div style="margin-top:10px"><div style="font-weight:700">👀 觀察：${o.obs}</div><table class="itab" style="width:100%;border-collapse:collapse;font-size:13.5px;margin-top:4px"><tr style="background:#f1f5f9"><th style="text-align:left;padding:5px;width:30%">情境／前提</th><th style="text-align:left;padding:5px">可能的解讀</th><th style="text-align:left;padding:5px;width:22%">怎麼確認／見範例</th></tr>${o.rows.map(r => `<tr style="border-top:1px solid #e2e8f0"><td style="padding:5px;vertical-align:top">${r.ctx}</td><td style="padding:5px;vertical-align:top">${r.means}</td><td style="padding:5px;vertical-align:top;color:#475569">${r.check || ''}</td></tr>`).join('')}</table></div>`).join('')}</div>` : ''}
     ${(I.examples || []).length ? `<div class="card"><h3 style="margin:0">📄 文獻判讀範例：🔍 數據偵探</h3><div class="muted" style="font-size:13px">標 <b>📄 文獻原圖</b> 的範例直接使用論文裡的圖；標 <b>📐 依文獻原圖重繪</b> 的範例依論文原圖的座標與數值重畫（論文版權不開放轉載），請點「開啟論文 PDF」對照原圖。兩者都附出處，可以和論文對照著讀：先跟著步驟讀圖 → 自己下結論 → 再看文獻怎麼解釋、為什麼數據撐得起這個解釋、還缺什麼證據。其餘標「重繪示意」的範例只呈現趨勢，數值不是原始數據。</div><div id="iex"></div></div>` : ''}
     ${(I.quiz || []).length ? `<div class="card"><h3 style="margin:0">🎯 練習：選對儀器・🕵️ 找碴</h3><div class="muted" style="font-size:13px">範例與練習全部答對即「通關」這台儀器（+20 XP）。</div><div id="iq"></div></div>` : ''}
     ${instrUses(I).length ? `<div class="card"><h3 style="margin:0">📚 文獻用例（${instrUses(I).length}）</h3><div class="muted" style="font-size:13px">收錄的論文中，這台儀器被用來證明什麼、證明到什麼程度。新論文進來時會自動增加。</div>

@@ -276,7 +276,7 @@ table.data th{background:#f8f5ec}
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 
 <script src="config.js"></script>
-<script src="content.enc.js?v=cf2f29f8bd"></script>
+<script src="content.enc.js?v=a1f5220da4"></script>
 <script>
 /* 設定在 config.js（老師可直接在 GitHub 網頁上編輯）；加密內容在 content.enc.js */
 const CONFIG = Object.assign({ API: '', ROSTER: false, FREE_ROAM: false, BOSS_REQ: 0.6 }, window.PVQ_CONFIG || {});
@@ -512,6 +512,7 @@ function blankState(sid, name) {
 function save(sync = true) {
   if (GUEST) return;
   S.updated = Date.now();
+  if (S.xl) { xlCompact(S.xl); S.xp = Math.max(0, xlSum(S.xl)); }
   LS.set(KEYP + 'st_' + S.sid, S);
   if (sync && CONFIG.API && !PULLED) { pullProgress(false).then(ch => { if (ch) toast('已從雲端載入你的進度'); }); return; }
   if (sync && CONFIG.API) { clearTimeout(save._t); save._t = setTimeout(() => {
@@ -584,10 +585,30 @@ function levelOf(xp) {
   const cur = LEVELS[i][0], nxt = LEVELS[i + 1] ? LEVELS[i + 1][0] : cur + 1000;
   return { lv: i + 1, title: LEVELS[i][1], cur, nxt, frac: Math.min(1, (xp - cur) / (nxt - cur)) };
 }
+/* 經驗帳本：每一筆經驗一個編號；兩台電腦合併時取聯集再加總，共同的歷史只算一次 */
+const XL_KEEP = 14 * 864e5;   // 超過 14 天的帳目併成「月結」以控制大小
+const xlTime = k => k[0] === 't' ? parseInt(k.slice(1, 9), 36) : 0;
+const xlMonth = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+function xlInit(st) { if (!st.xl) st.xl = { base: st.xp || 0 }; return st.xl; }
+function xlSum(xl) { return Object.values(xl).reduce((a, b) => a + (+b || 0), 0); }
+function xlCompact(xl) {
+  const now = Date.now();
+  Object.keys(xl).forEach(k => { const t = xlTime(k); if (t && now - t > XL_KEEP) { const m = 'c:' + xlMonth(t); xl[m] = (xl[m] || 0) + xl[k]; delete xl[k]; } });
+  return xl;
+}
+function xlMerge(a, b) {
+  const o = {}, raw = {}, buck = {};
+  [a || {}, b || {}].forEach(x => Object.keys(x).forEach(k => {
+    if (k === 'base' || k.startsWith('c:')) buck[k] = Math.max(buck[k] ?? -Infinity, +x[k] || 0); else raw[k] = +x[k] || 0;
+  }));
+  Object.keys(buck).forEach(k => { if (k.startsWith('c:')) { const m = k.slice(2); let rs = 0; Object.keys(raw).forEach(r => { if (xlMonth(xlTime(r)) === m) { rs += raw[r]; delete raw[r]; } }); buck[k] = Math.max(buck[k], rs); } });
+  return Object.assign(o, buck, raw);
+}
 function addXP(n, why) {
   if (!n || GUEST) return;
   const before = levelOf(effXP()).lv;
-  S.xp = Math.max(0, S.xp + n);
+  const xl = xlInit(S); xl['t' + Date.now().toString(36).padStart(8, '0') + Math.random().toString(36).slice(2, 6)] = n;
+  S.xp = Math.max(0, xlSum(xl));
   let extra = '';
   if (n > 0 && S.decay) { const r = Math.min(S.decay, n); S.decay -= r; extra = `（從暗影奪回 ${r}）`; }
   if (n > 0 && S.demon) { S.demon = Math.max(0, S.demon - n); if (!S.demon) setTimeout(() => modal(`<div class="cardart">⚔️</div><h2>驅散暗影！</h2><p>篝火重新點燃，你掙脫了黑暗。</p><button class="btn" onclick="closeModal()">繼續修練</button>`), 600); }
@@ -1744,7 +1765,7 @@ function mergeState(a, b) {   // 合併兩份進度（兩台電腦各有紀錄�
     if (Array.isArray(x) || Array.isArray(y)) o[k] = [...new Set([...(x || []), ...(y || [])].map(v => typeof v === 'object' ? JSON.stringify(v) : v))].map(v => { try { return typeof v === 'string' && v[0] === '{' ? JSON.parse(v) : v; } catch (e) { return v; } });
     else if (x && y && typeof x === 'object' && typeof y === 'object') { o[k] = Object.assign({}, x, y); Object.keys(x).forEach(j => { if (ok(x[j]) && !ok(y[j])) o[k][j] = x[j]; }); }
   });
-  o.xp = Math.max(a.xp || 0, b.xp || 0); o.decay = Math.min(a.decay || 0, b.decay || 0);
+  o.xl = xlMerge(xlInit(Object.assign({}, a)), xlInit(Object.assign({}, b))); o.xp = Math.max(0, xlSum(o.xl)); o.decay = Math.min(a.decay || 0, b.decay || 0);
   o.created = Math.min(a.created || Date.now(), b.created || Date.now()); o.updated = Date.now();
   return o;
 }

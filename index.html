@@ -204,7 +204,7 @@ table.data th{background:#f8f5ec}
 .mtip{background:#f8fafc;border-radius:10px;padding:8px 12px;margin-top:8px;font-size:14px;min-height:20px}
 .meas{width:100%;border-collapse:collapse;font-size:14px} .meas td,.meas th{border:1px solid #e2e8f0;padding:6px 8px;vertical-align:top} .meas th{background:#f0fdfa;color:#115e59;text-align:left}
 .exbox{border:1.5px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin:10px 0;background:#fff}
-.read3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0} .read3>div{border-radius:8px;padding:6px 8px;font-size:13.5px} .read3 .r1{background:#eff6ff} .read3 .r2{background:#f5f3ff} .read3 .r3{background:#fff7ed}
+.read3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0} .read3>div{border-radius:8px;padding:6px 8px;font-size:13.5px} .read3 .r1{background:#eff6ff} .read3 .r2{background:#f5f3ff} .read3 .r3{background:#fff7ed} .read3.stack{grid-template-columns:1fr} .read3 .r4{background:#ecfdf5;border-left:4px solid #10b981}
 @media(max-width:640px){.chainrow,.chainhead,.read3{grid-template-columns:1fr}}
 </style>
 </head>
@@ -276,7 +276,7 @@ table.data th{background:#f8f5ec}
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 
 <script src="config.js"></script>
-<script src="content.enc.js?v=5e8a40bd80"></script>
+<script src="content.enc.js?v=e21cc63e50"></script>
 <script>
 /* 設定在 config.js（老師可直接在 GitHub 網頁上編輯）；加密內容在 content.enc.js */
 const CONFIG = Object.assign({ API: '', ROSTER: false, FREE_ROAM: false, BOSS_REQ: 0.6 }, window.PVQ_CONFIG || {});
@@ -1785,7 +1785,7 @@ function renderTheme(T, open) {
 function drawFigs(root, figs) {
   requestAnimationFrame(() => (figs || []).forEach((f, j) => { if (!f.plot) return; const cv = $(`figure[data-j="${j}"] canvas`, root); if (cv && cv.clientWidth) plot(cv, buildPlot(f.plot)); }));
 }
-function figsHTML(figs) { return (figs || []).map((f, j) => `<figure class="fig" data-j="${j}">${f.svg ? f.svg : `<canvas class="fplot" style="height:${f.h || 240}px"></canvas>`}${f.cap ? `<figcaption>${f.cap}</figcaption>` : ''}</figure>`).join(''); }
+function figsHTML(figs) { return (figs || []).map((f, j) => `<figure class="fig" data-j="${j}">${f.img ? `<img src="${f.img}" alt="" style="display:block;max-width:100%;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:8px">` : f.svg ? f.svg : `<canvas class="fplot" style="height:${f.h || 240}px"></canvas>`}${f.cap ? `<figcaption>${f.cap}</figcaption>` : ''}</figure>`).join(''); }
 /* FOEM 實驗室論文中的儀器使用經驗（由 frontier.enc.json 的 finst 提供；訪客模式為空） */
 function foemInstPapers(id) { const M = (FRONT.finst || {}).map || {}; return FRONT.papers.filter(p => p.foem && !p.si && (M[p.id] || []).includes(id)).sort((a, b) => (+b.y || 0) - (+a.y || 0)); }
 function foemInstFor(pid) { return (((FRONT.finst || {}).map || {})[pid] || []); }
@@ -1858,7 +1858,7 @@ function renderInstr(V, I) {
       ${I.traps ? `<div class="sec ext"><div class="h">⚠️ 常見陷阱（審稿人會問的）</div><ul>${I.traps.map(x => `<li>${x}</li>`).join('')}</ul></div>` : ''}
     </div>
     ${I.tool ? `<div class="card tool" id="itool"><h3 style="margin-top:0">🧪 動手模擬</h3></div>` : ''}
-    ${(I.examples || []).length ? `<div class="card"><h3 style="margin:0">📄 文獻判讀範例：🔍 數據偵探</h3><div class="muted" style="font-size:13px">每個範例都分三步：量到什麼 → 作者怎麼解讀 → 這個解讀還缺什麼證據。先自己想，再看答案。</div><div id="iex"></div></div>` : ''}
+    ${(I.examples || []).length ? `<div class="card"><h3 style="margin:0">📄 文獻判讀範例：🔍 數據偵探</h3><div class="muted" style="font-size:13px">標 <b>📄 文獻原圖</b> 的範例直接使用論文裡的圖（附出處與 PDF），可以和論文對照著讀：先跟著步驟讀圖 → 自己下結論 → 再看文獻怎麼解釋、為什麼數據撐得起這個解釋、還缺什麼證據。其餘標「重繪示意」的範例只呈現趨勢，數值不是原始數據。</div><div id="iex"></div></div>` : ''}
     ${(I.quiz || []).length ? `<div class="card"><h3 style="margin:0">🎯 練習：選對儀器・🕵️ 找碴</h3><div class="muted" style="font-size:13px">範例與練習全部答對即「通關」這台儀器（+20 XP）。</div><div id="iq"></div></div>` : ''}
     ${instrUses(I).length ? `<div class="card"><h3 style="margin:0">📚 文獻用例（${instrUses(I).length}）</h3><div class="muted" style="font-size:13px">收錄的論文中，這台儀器被用來證明什麼、證明到什麼程度。新論文進來時會自動增加。</div>
       ${instrUses(I).map(u => `<details class="exbox"><summary><b>${u.t}</b> <span class="muted" style="font-size:12.5px">${u.src || ''}</span>${isRecent(u.date) ? ' <span class="pill red">本週新增</span>' : ''}</summary>
@@ -1878,11 +1878,12 @@ function renderInstr(V, I) {
   const ex = $('#iex', V);
   (I.examples || []).forEach((E, j) => {
     const b = document.createElement('div'); b.className = 'exbox';
-    b.innerHTML = `<b>範例 ${j + 1}：${E.title}</b><div class="muted" style="font-size:12.5px">${E.src || ''}</div>${figsHTML([E.fig])}
-      <details><summary style="cursor:pointer;color:#4338ca;font-weight:700">先想想：從這張圖你會得出什麼結論？（點開看三步解讀）</summary>
-      <div class="read3"><div class="r1"><b>① 量到什麼</b><br>${E.seen}</div><div class="r2"><b>② 作者解讀</b><br>${E.claim}</div><div class="r3"><b>③ 還缺什麼證據</b><br>${E.gap}</div></div></details><div class="eq"></div>`;
+    b.innerHTML = `<b>範例 ${j + 1}：${E.title}</b> ${E.orig ? '<span class="pill green">📄 文獻原圖</span>' : '<span class="pill gray">重繪示意</span>'}<div class="muted" style="font-size:12.5px">${E.src || ''}${E.pdf && !GUEST ? ` <a href="${driveUrl(E.pdf)}" target="_blank" rel="noopener">開啟論文 PDF</a>` : ''}</div>${figsHTML([E.fig])}
+      ${(E.steps || []).length ? `<div class="sec plain" style="margin-top:8px"><div class="h">👀 跟著讀圖（對照上面的原圖）</div><ol style="margin:4px 0 0 18px">${E.steps.map(s => `<li style="margin:4px 0">${s}</li>`).join('')}</ol></div>` : ''}
+      <details><summary style="cursor:pointer;color:#4338ca;font-weight:700">先想想：從這張圖你會得出什麼結論？（點開看${E.why ? '四' : '三'}步解讀）</summary>
+      <div class="read3${E.why ? ' stack' : ''}"><div class="r1"><b>① 量到什麼</b><br>${E.seen}</div><div class="r2"><b>② 文獻怎麼解釋</b><br>${E.claim}</div>${E.why ? `<div class="r4"><b>③ 為什麼這些數據撐得起這個解釋</b><br>${E.why}</div>` : ''}<div class="r3"><b>${E.why ? '④' : '③'} 還缺什麼證據／讀圖提醒</b><br>${E.gap}</div></div></details><div class="eq"></div>`;
     ex.appendChild(b); const cv = $('canvas', b); if (cv && E.fig.plot) requestAnimationFrame(() => plot(cv, buildPlot(E.fig.plot)));
-    (E.quiz || []).forEach((q, k) => { const key = 'I:' + I.id + ':e' + j + '#' + k; keys.push(key); $('.eq', b).appendChild(renderQ(q, key, { ch: 'I', onDone: check })); });
+    const nO = (I.examples || []).filter(x => x.orig).length; (E.quiz || []).forEach((q, k) => { const key = 'I:' + I.id + ':' + (E.orig ? 'o' + j : 'e' + (j - nO)) + '#' + k; keys.push(key); $('.eq', b).appendChild(renderQ(q, key, { ch: 'I', onDone: check })); });
   });
   const iq = $('#iq', V);
   (I.quiz || []).forEach((q, j) => { const key = 'I:' + I.id + '#' + j; keys.push(key); const w = renderQ(q, key, { ch: 'I', onDone: check }); if (q.tag) $('.qt', w).insertAdjacentHTML('afterbegin', `<span class="pill ${q.tag === '找碴' ? 'red' : 'green'}">${q.tag === '找碴' ? '🕵️ 找碴' : '🎯 ' + q.tag}</span> `); iq.appendChild(w); });

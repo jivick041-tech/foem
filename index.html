@@ -276,7 +276,7 @@ table.data th{background:#f8f5ec}
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 
 <script src="config.js"></script>
-<script src="content.enc.js?v=aef982467c"></script>
+<script src="content.enc.js?v=78242f7552"></script>
 <script>
 /* 設定在 config.js（老師可直接在 GitHub 網頁上編輯）；加密內容在 content.enc.js */
 const CONFIG = Object.assign({ API: '', ROSTER: false, FREE_ROAM: false, BOSS_REQ: 0.6 }, window.PVQ_CONFIG || {});
@@ -1878,7 +1878,7 @@ function renderInstr(V, I) {
   const ex = $('#iex', V);
   (I.examples || []).forEach((E, j) => {
     const b = document.createElement('div'); b.className = 'exbox';
-    b.innerHTML = `<b>範例 ${j + 1}：${E.title}</b> ${E.orig ? (E.redraw ? '<span class="pill" style="background:#e0f2fe;color:#0369a1">📐 依文獻原圖重繪・請對照 PDF</span>' : '<span class="pill green">📄 文獻原圖</span>') : '<span class="pill gray">重繪示意</span>'}<div class="muted" style="font-size:12.5px">${E.src || ''}${E.pdf && !GUEST ? ` <a href="${driveUrl(E.pdf)}" target="_blank" rel="noopener">開啟論文 PDF</a>` : ''}</div>${figsHTML([E.fig])}
+    b.innerHTML = `<b>範例 ${j + 1}：${E.title}</b> ${E.orig ? (E.redraw ? '<span class="pill" style="background:#e0f2fe;color:#0369a1">📐 依文獻原圖重繪・請對照 PDF</span>' : (E.url ? '<span class="pill green">📄 期刊原圖・CC BY</span>' : '<span class="pill green">📄 文獻原圖</span>')) : '<span class="pill gray">重繪示意</span>'}<div class="muted" style="font-size:12.5px">${E.src || ''}${E.pdf && !GUEST ? ` <a href="${driveUrl(E.pdf)}" target="_blank" rel="noopener">開啟論文 PDF</a>` : ''}${E.url ? ` <a href="${E.url}" target="_blank" rel="noopener">開啟原文（開放取用）↗</a>` : ''}</div>${figsHTML([E.fig])}
       ${(E.steps || []).length ? `<div class="sec plain" style="margin-top:8px"><div class="h">👀 跟著讀圖（對照上面的原圖）</div><ol style="margin:4px 0 0 18px">${E.steps.map(s => `<li style="margin:4px 0">${s}</li>`).join('')}</ol></div>` : ''}
       <details><summary style="cursor:pointer;color:#4338ca;font-weight:700">先想想：從這張圖你會得出什麼結論？（點開看${E.why ? '四' : '三'}步解讀）</summary>
       <div class="read3${E.why ? ' stack' : ''}"><div class="r1"><b>① 量到什麼</b><br>${E.seen}</div><div class="r2"><b>② 文獻怎麼解釋</b><br>${E.claim}</div>${E.why ? `<div class="r4"><b>③ 為什麼這些數據撐得起這個解釋</b><br>${E.why}</div>` : ''}<div class="r3"><b>${E.why ? '④' : '③'} 還缺什麼證據／讀圖提醒</b><br>${E.gap}</div></div></details><div class="eq"></div>`;

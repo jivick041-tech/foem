@@ -276,7 +276,7 @@ table.data th{background:#f8f5ec}
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 
 <script src="config.js"></script>
-<script src="content.enc.js?v=42b25685a0"></script>
+<script src="content.enc.js?v=d3852af86a"></script>
 <script>
 /* 設定在 config.js（老師可直接在 GitHub 網頁上編輯）；加密內容在 content.enc.js */
 const CONFIG = Object.assign({ API: '', ROSTER: false, FREE_ROAM: false, BOSS_REQ: 0.6 }, window.PVQ_CONFIG || {});
@@ -1622,7 +1622,7 @@ async function viewArena(V) {
         <select id="dsc" style="padding:6px;border-radius:8px">${Object.entries(ARENA_SCOPES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
         <button class="btn" id="dnew">發起挑戰</button></div>
       <div id="dlist" class="muted">對戰紀錄讀取中…</div></div>
-    <div class="card"><h3 style="margin:0">🏟️ 本週聯賽</h3><div class="muted" style="font-size:14px">本週（週一起算）累積獲得的 XP 排名，每週一重新開始。<b>每週結算後前三名可領額外獎勵：🥇 +${LEAGUE_BONUS[0]}、🥈 +${LEAGUE_BONUS[1]}、🥉 +${LEAGUE_BONUS[2]} XP</b>（下週第一次進入競技場時自動發放）。</div><div id="wlast" style="margin:6px 0"></div><div id="wlb" class="muted">讀取中…</div></div>
+    <div class="card"><h3 style="margin:0">🏟️ 本週聯賽</h3><div class="muted" style="font-size:14px">本週（週一起算）累積獲得的 XP 排名，每週一重新開始。<b>每週結算後前三名可領額外獎勵：🥇 +${LEAGUE_BONUS[0]}、🥈 +${LEAGUE_BONUS[1]}、🥉 +${LEAGUE_BONUS[2]} XP</b>（下週第一次進入競技場時自動發放；獎勵加進總經驗，但不算入任何一週的聯賽成績，每週大家都從 0 重新比）。</div><div id="wlast" style="margin:6px 0"></div><div id="wlb" class="muted">讀取中…</div></div>
     <div class="card"><h3 style="margin:0">🏆 總經驗排行</h3><div class="muted" style="font-size:14px">從開始修練到現在累積的總經驗值。</div><div id="tlb" class="muted">讀取中…</div></div>
     <div class="card"><h3 style="margin:0">🥊 對戰戰績榜</h3><div id="rlb" class="muted">讀取中…</div></div>`;
   if (!CONFIG.API) { ['dlb', 'dlist', 'wlb', 'rlb', 'tlb'].forEach(i => $('#' + i, V).textContent = '老師尚未設定紀錄伺服器，競技場的連線功能暫不開放（每日挑戰仍可自己練習）。'); }
@@ -1682,6 +1682,7 @@ function awardLeague(LW) {
   S.leagueBonus = S.leagueBonus || {}; if (S.leagueBonus[LW.wk]) return;
   S.leagueBonus[LW.wk] = i + 1; S.leagueWins = (S.leagueWins || 0) + (i === 0 ? 1 : 0);
   addXP(LEAGUE_BONUS[i], '週聯賽第 ' + (i + 1) + ' 名'); save(); checkBadges();
+  Rec.send('league_bonus', { item: 'league:' + LW.wk, score: LEAGUE_BONUS[i], comment: '第' + (i + 1) + '名' }); Rec.flush();
   modal(`<div class="cardart">${['🥇', '🥈', '🥉'][i]}</div><h3>上週聯賽第 ${i + 1} 名！</h3><p>${esc(LW.wk)} 起的那一週，你累積了 <b>+${LW.top[i].gain}</b> XP。<br>聯賽獎勵 <b>+${LEAGUE_BONUS[i]} XP</b> 已發放。</p><button class="btn" onclick="closeModal()">太好了</button>`);
 }
 function dailyStreak() { const D = S.daily || {}; let n = 0; const d = new Date(); if (!D[nowDay()]) d.setDate(d.getDate() - 1);

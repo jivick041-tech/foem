@@ -276,7 +276,7 @@ table.data th{background:#f8f5ec}
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 
 <script src="config.js"></script>
-<script src="content.enc.js?v=0f0470860e"></script>
+<script src="content.enc.js?v=42b25685a0"></script>
 <script>
 /* 設定在 config.js（老師可直接在 GitHub 網頁上編輯）；加密內容在 content.enc.js */
 const CONFIG = Object.assign({ API: '', ROSTER: false, FREE_ROAM: false, BOSS_REQ: 0.6 }, window.PVQ_CONFIG || {});
@@ -1622,9 +1622,10 @@ async function viewArena(V) {
         <select id="dsc" style="padding:6px;border-radius:8px">${Object.entries(ARENA_SCOPES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
         <button class="btn" id="dnew">發起挑戰</button></div>
       <div id="dlist" class="muted">對戰紀錄讀取中…</div></div>
-    <div class="card"><h3 style="margin:0">🏟️ 本週聯賽</h3><div class="muted" style="font-size:14px">本週（週一起算）累積獲得的 XP 排名，每週一重新開始。</div><div id="wlb" class="muted">讀取中…</div></div>
+    <div class="card"><h3 style="margin:0">🏟️ 本週聯賽</h3><div class="muted" style="font-size:14px">本週（週一起算）累積獲得的 XP 排名，每週一重新開始。<b>每週結算後前三名可領額外獎勵：🥇 +${LEAGUE_BONUS[0]}、🥈 +${LEAGUE_BONUS[1]}、🥉 +${LEAGUE_BONUS[2]} XP</b>（下週第一次進入競技場時自動發放）。</div><div id="wlast" style="margin:6px 0"></div><div id="wlb" class="muted">讀取中…</div></div>
+    <div class="card"><h3 style="margin:0">🏆 總經驗排行</h3><div class="muted" style="font-size:14px">從開始修練到現在累積的總經驗值。</div><div id="tlb" class="muted">讀取中…</div></div>
     <div class="card"><h3 style="margin:0">🥊 對戰戰績榜</h3><div id="rlb" class="muted">讀取中…</div></div>`;
-  if (!CONFIG.API) { ['dlb', 'dlist', 'wlb', 'rlb'].forEach(i => $('#' + i, V).textContent = '老師尚未設定紀錄伺服器，競技場的連線功能暫不開放（每日挑戰仍可自己練習）。'); }
+  if (!CONFIG.API) { ['dlb', 'dlist', 'wlb', 'rlb', 'tlb'].forEach(i => $('#' + i, V).textContent = '老師尚未設定紀錄伺服器，競技場的連線功能暫不開放（每日挑戰仍可自己練習）。'); }
   const dg = $('#dgo', V);
   if (dg) dg.onclick = () => playArena('📅 每日挑戰 ' + today, arenaPick('all', 'daily|' + today), r => {
     S.daily = S.daily || {}; S.daily[today] = r; save();
@@ -1646,9 +1647,12 @@ async function viewArena(V) {
   const [A, B] = await Promise.all([loadArena(), apiGet({ action: 'board' })]);
   if (curView !== 'arena') return;
   if (B && B.rows) B.rows.filter(x => x.sid !== S.sid && x.nick).forEach(x => $('#dop', V).insertAdjacentHTML('beforeend', `<option value="${esc(x.sid)}" data-nick="${esc(x.nick)}">⚔️ ${esc(x.nick)}（Lv${x.level}）</option>`));
-  if (!A || A.error) { ['dlb', 'dlist', 'wlb', 'rlb'].forEach(i => $('#' + i, V).textContent = '暫時讀不到競技場資料（網路不穩？）'); return; }
-  awardDuels();
+  if (!A || A.error) { ['dlb', 'dlist', 'wlb', 'rlb', 'tlb'].forEach(i => $('#' + i, V).textContent = '暫時讀不到競技場資料（網路不穩？）'); return; }
+  awardDuels(); awardLeague(A.lastWeek);
   const medal = i => i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1;
+  $('#tlb', V).innerHTML = B && B.rows && B.rows.length ? `<table class="board"><tr><th>#</th><th>修練者</th><th>稱號</th><th>總經驗</th></tr>${B.rows.slice(0, 20).map((x, i) => `<tr class="${x.sid === S.sid ? 'me' : ''}"><td>${medal(i)}</td><td>${esc(x.nick || '匿名修練者')}</td><td>${esc((LEVELS[(x.level || 1) - 1] || LEVELS[0])[1])}</td><td>${x.xp}</td></tr>`).join('')}</table>` : '暫時讀不到總排行。';
+  const LW = A.lastWeek;
+  $('#wlast', V).innerHTML = LW && LW.top && LW.top.length ? `<div class="prebox" style="background:#fffbeb">📜 上週（${esc(LW.wk)} 起）結算：${LW.top.map((x, i) => `${medal(i)} ${esc(x.nick)}（+${x.gain}）${x.me ? ' ← 你' : ''}`).join('　')}</div>` : LW ? '<div class="muted" style="font-size:13px">上週沒有聯賽紀錄。</div>' : '';
   $('#dlb', V).innerHTML = (A.daily || []).length ? `<table class="board"><tr><th>#</th><th>修練者</th><th>分數</th><th>答對</th><th>秒</th></tr>${A.daily.map((x, i) => `<tr class="${x.me ? 'me' : ''}"><td>${medal(i)}</td><td>${esc(x.nick)}</td><td>${x.score}</td><td>${x.correct}/5</td><td>${x.secs}</td></tr>`).join('')}</table>` : '今天還沒有人挑戰，搶頭香！';
   const D = A.duels || [];
   const row = d => {
@@ -1671,6 +1675,14 @@ async function viewArena(V) {
   });
   $('#wlb', V).innerHTML = (A.week || []).length ? `<table class="board"><tr><th>#</th><th>修練者</th><th>本週經驗</th></tr>${A.week.map((x, i) => `<tr class="${x.me ? 'me' : ''}"><td>${medal(i)}</td><td>${esc(x.nick)}</td><td>+${x.gain}</td></tr>`).join('')}</table>` : '本週還沒有紀錄。';
   $('#rlb', V).innerHTML = (A.rank || []).length ? `<table class="board"><tr><th>#</th><th>修練者</th><th>勝</th><th>平</th><th>敗</th></tr>${A.rank.map((x, i) => `<tr class="${x.me ? 'me' : ''}"><td>${medal(i)}</td><td>${esc(x.nick)}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td></tr>`).join('')}</table>` : '還沒有完成的對戰。';
+}
+const LEAGUE_BONUS = [100, 60, 40];
+function awardLeague(LW) {
+  if (!LW || !LW.top || !LW.wk) return; const i = LW.top.findIndex(x => x.me); if (i < 0 || i > 2) return;
+  S.leagueBonus = S.leagueBonus || {}; if (S.leagueBonus[LW.wk]) return;
+  S.leagueBonus[LW.wk] = i + 1; S.leagueWins = (S.leagueWins || 0) + (i === 0 ? 1 : 0);
+  addXP(LEAGUE_BONUS[i], '週聯賽第 ' + (i + 1) + ' 名'); save(); checkBadges();
+  modal(`<div class="cardart">${['🥇', '🥈', '🥉'][i]}</div><h3>上週聯賽第 ${i + 1} 名！</h3><p>${esc(LW.wk)} 起的那一週，你累積了 <b>+${LW.top[i].gain}</b> XP。<br>聯賽獎勵 <b>+${LEAGUE_BONUS[i]} XP</b> 已發放。</p><button class="btn" onclick="closeModal()">太好了</button>`);
 }
 function dailyStreak() { const D = S.daily || {}; let n = 0; const d = new Date(); if (!D[nowDay()]) d.setDate(d.getDate() - 1);
   for (;;) { const k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (!D[k]) break; n++; d.setDate(d.getDate() - 1); } return n; }
